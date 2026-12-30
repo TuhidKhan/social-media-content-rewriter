@@ -187,6 +187,14 @@ st.markdown(
             .header-banner { padding: 1.15rem 1.25rem; }
             .header-title { font-size: 1.4rem; }
         }
+    
+        [data-testid="stMetric"], [data-testid="stForm"], [data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius:16px;box-shadow:0 3px 12px #14254408;
+        }
+        .stButton button, .stDownloadButton button {border-radius:10px;font-weight:600}
+        [data-testid="stMainBlockContainer"] {max-width:1200px}
+        h1,h2,h3 {letter-spacing:-.025em}
+        :is(button,a):focus-visible {outline:3px solid #345BEB;outline-offset:3px}
     </style>
     """,
     unsafe_allow_html=True,
@@ -205,11 +213,12 @@ def run_generation(article_text: str, provider_name: str, selected_tone: str, te
                 provider=provider_name,
             )
             st.session_state.results = results
+            st.session_state.draft_context = (article_text, provider_name, selected_tone, temp)
         if fell_back:
             st.info(f"Groq rate limit reached (429). Automatically switched to {used_provider}.")
         st.success(f"Content generated successfully using {used_provider}.")
     except Exception as e:
-        st.error(f"Generation failed: {e}")
+        st.error("The provider could not generate drafts. Try a shorter article or switch providers.")
 
 
 def split_tweets(thread_text: str) -> list[str]:
@@ -280,6 +289,12 @@ if generate_clicked or regenerate_clicked:
 # Output section in three tabs
 if st.session_state.results:
     res = st.session_state.results
+    if st.session_state.get("draft_context") != (article, provider, tone, temperature):
+        st.warning("These drafts use the previous inputs. Generate again to apply your changes.")
+    with st.expander("Compare draft lengths"):
+        for column, key, label in zip(st.columns(3), ("twitter", "linkedin", "newsletter"), ("X thread", "LinkedIn", "Newsletter")):
+            column.metric(label + " · words", len(res[key].split()))
+    st.download_button("Download all drafts", "\n\n".join(res[k] for k in ("twitter", "linkedin", "newsletter")), "drafts.txt", "text/plain")
     with st.expander("Extracted Core Summary", expanded=False):
         st.write(res["summary"])
 
@@ -333,7 +348,7 @@ st.markdown(
     """
     <div class="app-footer">
         Developed by Tuhid Khan |
-        <a href="https://github.com/TuhidKhan" target="_blank" rel="noopener noreferrer">GitHub</a> |
+        <a href="https://tuhidkhan.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Back to portfolio</a> &nbsp;|&nbsp; <a href="https://github.com/TuhidKhan/social-media-content-rewriter" target="_blank" rel="noopener noreferrer">GitHub</a> |
         <a href="https://www.linkedin.com/in/tuhid-khan/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
     """,
